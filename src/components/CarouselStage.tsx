@@ -223,9 +223,9 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
               src={winnerImage.thumbUrl}
               alt=""
               draggable={false}
-              className="h-full w-full object-cover scale-105 blur-[6px] opacity-30 brightness-75 select-none"
+              className="h-full w-full object-cover scale-105 blur-[6px] opacity-45 brightness-95 select-none"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#09090b]/55 via-transparent to-[#09090b]/80" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#09090b]/35 via-transparent to-[#09090b]/50" />
           </>
         )}
       </div>
