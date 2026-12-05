@@ -202,11 +202,33 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
     startSpin();
   };
 
+  const winnerImage =
+    !isSpinning && winnerIndex !== null ? images[winnerIndex] : null;
+
   return (
     <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[#09090b] select-none">
+      {/* Chosen image darkened & slightly defocused background */}
+      <div
+        className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-700 ease-out ${
+          winnerImage ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {winnerImage && (
+          <>
+            <img
+              src={winnerImage.thumbUrl}
+              alt=""
+              draggable={false}
+              className="h-full w-full object-cover scale-105 blur-[6px] opacity-30 brightness-75 select-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#09090b]/55 via-transparent to-[#09090b]/80" />
+          </>
+        )}
+      </div>
+
       {/* Atmospheric background glow */}
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 z-0"
         style={{
           background:
             'radial-gradient(ellipse 75% 50% at 50% 50%, rgba(99, 102, 241, 0.14), rgba(168, 85, 247, 0.05) 45%, transparent 78%)',
@@ -215,7 +237,7 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
 
       {/* Horizontal 3D Panoramic Line Stage (Oli Studio / Visual Diary inspired) */}
       <div
-        className="relative flex w-full items-center justify-center"
+        className="relative z-10 flex w-full items-center justify-center"
         style={{
           height: `${layout.cardH + 140}px`,
           perspective: '1400px',
@@ -307,13 +329,13 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
                 </>
               )}
 
-              {/* Card Image Container (no text!) */}
+              {/* Card Image Container (no text, no white border on chosen card) */}
               <div
                 className={`relative h-full w-full overflow-hidden rounded-2xl sm:rounded-3xl bg-zinc-900 transition-all duration-300 ${
                   isWinnerCard
                     ? isCenterHovered
-                      ? 'border-2 border-white/60 shadow-[0_28px_70px_rgba(0,0,0,0.9)]'
-                      : 'border border-white/35 shadow-[0_20px_55px_rgba(0,0,0,0.75)]'
+                      ? 'shadow-[0_28px_70px_rgba(0,0,0,0.92)]'
+                      : 'shadow-[0_20px_55px_rgba(0,0,0,0.78)]'
                     : 'border border-white/10 shadow-[0_14px_40px_rgba(0,0,0,0.6)]'
                 }`}
               >

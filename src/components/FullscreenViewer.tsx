@@ -154,7 +154,7 @@ export const FullscreenViewer: React.FC<FullscreenViewerProps> = ({
         {/* 3D Interactive Image Card */}
         <div
           ref={cardRef}
-          className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/20 bg-zinc-950 shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
+          className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-zinc-950 shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
           style={{
             transformStyle: 'preserve-3d',
             willChange: 'transform',
