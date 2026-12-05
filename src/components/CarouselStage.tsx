@@ -91,6 +91,7 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
   const [scrollOffset, setScrollOffset] = useState(0);
   const [isSpinning, setIsSpinning] = useState(true);
   const [winnerIndex, setWinnerIndex] = useState<number | null>(null);
+  const [winnerBgUrl, setWinnerBgUrl] = useState<string | null>(null);
   const [isCenterHovered, setIsCenterHovered] = useState(false);
   const [fullscreenSession, setFullscreenSession] = useState<{
     image: SlideImage;
@@ -103,6 +104,11 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
 
   const offsetRef = useRef(0);
   const rafRef = useRef<number>(0);
+  const shiftRuleRef = useRef({
+    splitSlot: -Infinity,
+    prevShift: 0,
+    nextShift: 0,
+  });
 
   // Track viewport size for responsive card sizing
   useEffect(() => {
@@ -123,6 +129,16 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
 
   const len = images.length;
 
+  const getImageIndexForSlot = useCallback(
+    (slot: number) => {
+      if (len === 0) return 0;
+      const rule = shiftRuleRef.current;
+      const shift = slot <= rule.splitSlot ? rule.prevShift : rule.nextShift;
+      return (((slot + shift) % len) + len) % len;
+    },
+    [len]
+  );
+
   const startSpin = useCallback(() => {
     if (len === 0) return;
 
@@ -135,16 +151,37 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
 
     const startOffset = offsetRef.current;
     const baseSlot = Math.round(startOffset);
-    const currentMod = ((baseSlot % len) + len) % len;
 
     // Pick any image uniformly at random (all images always stay eligible)
     const chosenIndex = Math.floor(Math.random() * len);
-    const extraSteps = ((chosenIndex - currentMod) % len + len) % len;
-    const travelCards = Math.max(26, Math.min(42, len * 3)) + extraSteps;
-    const targetOffset = baseSlot + travelCards;
-    const totalDelta = targetOffset - startOffset;
+    const currentShift = shiftRuleRef.current.nextShift;
 
-    const durationMs = 4600;
+    let targetOffset: number;
+    if (len <= 80) {
+      // Exact sequential wrap: align targetOffset so (targetOffset + currentShift) % len === chosenIndex
+      const minSlot = baseSlot + 28;
+      const minImgIdx = (((minSlot + currentShift) % len) + len) % len;
+      const extraSteps = (((chosenIndex - minImgIdx) % len) + len) % len;
+      targetOffset = minSlot + extraSteps;
+      shiftRuleRef.current = {
+        splitSlot: -Infinity,
+        prevShift: currentShift,
+        nextShift: currentShift,
+      };
+    } else {
+      // For huge collections (>80), keep spin length ~34-44 cards while still giving every image 1/len odds
+      const travelCards = 34 + Math.floor(Math.random() * 10);
+      targetOffset = baseSlot + travelCards;
+      const nextShift = (((chosenIndex - targetOffset) % len) + len) % len;
+      shiftRuleRef.current = {
+        splitSlot: baseSlot + 5,
+        prevShift: currentShift,
+        nextShift,
+      };
+    }
+
+    const totalDelta = targetOffset - startOffset;
+    const durationMs = 4400 + Math.max(0, totalDelta - 32) * 20;
     const startTime = performance.now();
     let lastCrossedSlot = Math.round(startOffset);
 
@@ -169,14 +206,14 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
         offsetRef.current = targetOffset;
         setScrollOffset(targetOffset);
         setIsSpinning(false);
-        setWinnerIndex(chosenIndex);
+        setWinnerIndex(getImageIndexForSlot(targetOffset));
         soundEngine.playWin();
         fireWinnerConfetti();
       }
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [len]);
+  }, [len, getImageIndexForSlot]);
 
   // Immediately spin when entering the carousel stage from the grid
   // (Safe under React StrictMode double-invocation: cleanup cancels pass 1, pass 2 starts cleanly)
@@ -209,18 +246,46 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
   const winnerImage =
     !isSpinning && winnerIndex !== null ? images[winnerIndex] : null;
 
+  // Load full-resolution original file for the background so it never looks pixelated
+  useEffect(() => {
+    if (!winnerImage) {
+      setWinnerBgUrl(null);
+      return;
+    }
+
+    let active = true;
+    const objectUrl = URL.createObjectURL(winnerImage.file);
+    const loader = new Image();
+    loader.src = objectUrl;
+
+    const commit = () => {
+      if (active) setWinnerBgUrl(objectUrl);
+    };
+
+    if (typeof loader.decode === 'function') {
+      loader.decode().then(commit).catch(commit);
+    } else {
+      loader.onload = commit;
+    }
+
+    return () => {
+      active = false;
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [winnerImage]);
+
   return (
     <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[#09090b] select-none">
-      {/* Chosen image darkened & slightly defocused background */}
+      {/* Chosen image full-res background without blur */}
       <div
         className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-700 ease-out ${
-          winnerImage ? 'opacity-100' : 'opacity-0'
+          winnerBgUrl ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        {winnerImage && (
+        {winnerBgUrl && (
           <>
             <img
-              src={winnerImage.thumbUrl}
+              src={winnerBgUrl}
               alt=""
               draggable={false}
               className="h-full w-full object-cover opacity-55 select-none"
@@ -248,7 +313,7 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
         }}
       >
         {visibleSlots.map((slot) => {
-          const imgIndex = ((slot % len) + len) % len;
+          const imgIndex = getImageIndexForSlot(slot);
           const image = images[imgIndex];
           const dx = slot - scrollOffset;
           const absDx = Math.abs(dx);
