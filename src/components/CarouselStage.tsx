@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import confetti from 'canvas-confetti';
 import type { SlideImage } from '../types';
 import { soundEngine } from '../utils/soundEngine';
-import { FullscreenViewer } from './FullscreenViewer';
+import { FullscreenViewer, type FullscreenRect } from './FullscreenViewer';
 
 interface CarouselStageProps {
   images: SlideImage[];
@@ -92,7 +92,11 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
   const [isSpinning, setIsSpinning] = useState(true);
   const [winnerIndex, setWinnerIndex] = useState<number | null>(null);
   const [isCenterHovered, setIsCenterHovered] = useState(false);
-  const [fullscreenImage, setFullscreenImage] = useState<SlideImage | null>(null);
+  const [fullscreenSession, setFullscreenSession] = useState<{
+    image: SlideImage;
+    sourceRect: FullscreenRect;
+    initialPointer: { x: number; y: number };
+  } | null>(null);
   const [viewportWidth, setViewportWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
@@ -125,7 +129,7 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
     cancelAnimationFrame(rafRef.current);
     soundEngine.unlock();
     setIsCenterHovered(false);
-    setFullscreenImage(null);
+    setFullscreenSession(null);
     setWinnerIndex(null);
     setIsSpinning(true);
 
@@ -281,11 +285,21 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
               onMouseLeave={() => {
                 if (isWinnerCard) setIsCenterHovered(false);
               }}
-              onClick={() => {
+              onClick={(e) => {
                 if (isWinnerCard) {
                   soundEngine.unlock();
                   soundEngine.playZoom(true);
-                  setFullscreenImage(image);
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setFullscreenSession({
+                    image,
+                    sourceRect: {
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height,
+                    },
+                    initialPointer: { x: e.clientX, y: e.clientY },
+                  });
                 }
               }}
               style={{
@@ -355,7 +369,7 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
       </div>
 
       {/* Bottom button: completely hidden while spinning, visible only when stopped (and not in fullscreen) */}
-      {!isSpinning && !fullscreenImage && (
+      {!isSpinning && !fullscreenSession && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex justify-center pb-8 pt-6 pointer-events-none">
           <button
             type="button"
@@ -368,10 +382,12 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
       )}
 
       {/* Fullscreen interactive 3D card modal */}
-      {fullscreenImage && (
+      {fullscreenSession && (
         <FullscreenViewer
-          image={fullscreenImage}
-          onClose={() => setFullscreenImage(null)}
+          image={fullscreenSession.image}
+          sourceRect={fullscreenSession.sourceRect}
+          initialPointer={fullscreenSession.initialPointer}
+          onClose={() => setFullscreenSession(null)}
         />
       )}
     </div>
