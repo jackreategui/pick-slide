@@ -99,7 +99,6 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
 
   const offsetRef = useRef(0);
   const rafRef = useRef<number>(0);
-  const hasAutoStartedRef = useRef(false);
 
   // Track viewport size for responsive card sizing
   useEffect(() => {
@@ -176,12 +175,14 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
   }, [len]);
 
   // Immediately spin when entering the carousel stage from the grid
+  // (Safe under React StrictMode double-invocation: cleanup cancels pass 1, pass 2 starts cleanly)
   useEffect(() => {
-    if (!hasAutoStartedRef.current && len > 0) {
-      hasAutoStartedRef.current = true;
+    if (len > 0) {
       startSpin();
     }
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+    };
   }, [len, startSpin]);
 
   // Compute the ~7-9 visible card slots around scrollOffset
