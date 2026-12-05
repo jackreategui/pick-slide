@@ -23,15 +23,11 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
       />
 
       <div className="relative z-10 w-full max-w-md text-center">
-        {/* Animated spinner ring */}
-        <div className="mx-auto mb-8 relative h-16 w-16">
+        {/* Animated spinner ring without duplicate percentage */}
+        <div className="mx-auto mb-7 relative h-14 w-14">
           <div className="absolute inset-0 rounded-full border-2 border-white/10" />
           <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-indigo-400 border-r-purple-400 animate-spin" />
-          <div className="absolute inset-2 rounded-full bg-white/[0.04] backdrop-blur-md flex items-center justify-center">
-            <span className="text-xs font-semibold tabular-nums text-white/90">
-              {percent}%
-            </span>
-          </div>
+          <div className="absolute inset-2.5 rounded-full bg-white/[0.04] backdrop-blur-md" />
         </div>
 
         {/* Large percentage */}
