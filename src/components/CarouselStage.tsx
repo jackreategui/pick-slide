@@ -109,12 +109,12 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
 
   const layout = useMemo(() => {
     if (viewportWidth < 640) {
-      return { cardW: 152, cardH: 198, step: 172, visibleRadius: 3 };
+      return { cardW: 152, cardH: 198, step: 180, visibleRadius: 3 };
     }
     if (viewportWidth < 1024) {
-      return { cardW: 195, cardH: 254, step: 222, visibleRadius: 4 };
+      return { cardW: 195, cardH: 254, step: 232, visibleRadius: 4 };
     }
-    return { cardW: 232, cardH: 302, step: 264, visibleRadius: 4 };
+    return { cardW: 232, cardH: 302, step: 274, visibleRadius: 4 };
   }, [viewportWidth]);
 
   const len = images.length;
@@ -227,28 +227,27 @@ export const CarouselStage: React.FC<CarouselStageProps> = ({ images }) => {
           const dx = slot - scrollOffset;
           const absDx = Math.abs(dx);
 
-          // Horizontal spacing with slight panoramic compression toward edges
+          // Horizontal spacing with subtle fisheye compression toward outer edges
           const xPx =
-            dx * layout.step -
-            Math.sign(dx) * Math.pow(absDx, 1.3) * 8;
+            dx * layout.step * (1 - 0.055 * Math.min(absDx, 4));
 
-          // Subtle concave 3D perspective angle along the horizontal line
-          const rotateY = Math.max(-22, Math.min(22, -dx * 6.5));
+          // Gentle concave 3D fisheye angle along the horizontal line
+          const rotateY = Math.max(-20, Math.min(20, -dx * 5.5));
 
           const isWinnerCard =
             !isSpinning && winnerIndex !== null && absDx < 0.01;
 
-          // Scale: center winning card is noticeably slightly larger, and grows more on hover
+          // Subtle fisheye scale: center stands forward, side cards taper smoothly smaller toward edges
           let scale: number;
           if (isWinnerCard) {
-            scale = isCenterHovered ? 1.24 : 1.15;
+            scale = isCenterHovered ? 1.24 : 1.16;
           } else if (!isSpinning) {
-            scale = Math.max(0.76, 0.92 - absDx * 0.055);
+            scale = Math.max(0.56, 1.04 - Math.pow(absDx, 0.94) * 0.125);
           } else {
-            scale = Math.max(0.78, 1.05 - absDx * 0.06);
+            scale = Math.max(0.58, 1.05 - Math.pow(absDx, 0.92) * 0.12);
           }
 
-          const opacity = Math.max(0, 1 - Math.max(0, absDx - 2.65) * 0.55);
+          const opacity = Math.max(0, 1 - Math.max(0, absDx - 2.9) * 0.55);
           const zIndex = isWinnerCard ? 30 : Math.round(20 - absDx * 4);
 
           return (
